@@ -15,3 +15,7 @@ Pending (not run): MERT-95M seeds 0,1,2 (`bash scripts/run_seeds.sh mert 0 1 2`)
 but the machine had under 2 GB free memory at run time, and the default protocol (20 epochs, ~4.4k train /
 ~4.6k val 10 s segments, on-the-fly pitch-shift/time-stretch augmentation) is many hours per seed on MPS.
 No MERT number is reported until those runs finish.
+
+Provenance: the MLP runs were made from the branch working tree before it was committed, so each
+`metrics.json` records `git_hash` 2bb686c (the parent commit). The code that produced them is the
+first commit on `feat/portfolio-seeded-runs` (training/train.py with --seed and metrics.json export).

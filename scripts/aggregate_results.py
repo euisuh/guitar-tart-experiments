@@ -10,6 +10,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+PER_RUN_KEYS = {"seed", "checkpoint_dir", "run_name"}
 TECHNIQUE_CLASSES = ["bend", "harmonic", "palm_mute", "pinch_harmonic", "vibrato", "clean"]
 
 
@@ -25,13 +26,22 @@ def main(run_dir: str) -> None:
         r = json.loads(p.read_text())
         c = r["config"]
         name = c["model_name"] if c["model_type"] == "mert" else "MLP (mel, global avg pool)"
-        groups[(name, c["epochs"])].append(r)
+        # Only seeds of an otherwise identical run may be pooled.
+        key = {k: v for k, v in c.items() if k not in PER_RUN_KEYS}
+        key.update(n_train=r["n_train"], n_val=r["n_val"])
+        groups[(name, c["epochs"], json.dumps(key, sort_keys=True))].append(r)
+    for (name, epochs, _), rs in groups.items():
+        seeds = [r["config"]["seed"] for r in rs]
+        if len(seeds) != len(set(seeds)):
+            sys.exit(f"duplicate seeds {seeds} for {name}")
+    if len({k[:2] for k in groups}) != len(groups):
+        sys.exit("runs of the same model/epochs differ in config or data size; aggregate them separately")
 
     print("Validation = held-out musician P2 (trained on P1). Mean ± sample std over seeds.")
     print("`final` = last epoch; `best` = epoch with highest val accuracy (selected on val, optimistic).\n")
     print("| Model | Epochs | Seeds | n_train / n_val | Final acc | Final macro F1 | Best acc | Best macro F1 |")
     print("|---|---|---|---|---|---|---|---|")
-    for (name, epochs), rs in groups.items():
+    for (name, epochs, _), rs in groups.items():
         seeds = ",".join(str(r["config"]["seed"]) for r in rs)
         n = f"{rs[0]['n_train']} / {rs[0]['n_val']}"
         print(f"| {name} | {epochs} | {seeds} | {n} | "
@@ -41,7 +51,7 @@ def main(run_dir: str) -> None:
     print("\nPer-class F1, final epoch:\n")
     print("| Model | " + " | ".join(TECHNIQUE_CLASSES) + " |")
     print("|---|" + "---|" * len(TECHNIQUE_CLASSES))
-    for (name, _), rs in groups.items():
+    for (name, _, _), rs in groups.items():
         cells = [fmt([r["final"]["val_per_class_f1"][c] for r in rs]) for c in TECHNIQUE_CLASSES]
         print(f"| {name} | " + " | ".join(cells) + " |")
 
