@@ -1,0 +1,23 @@
+Device: mps | Model: m-a-p/MERT-v1-95M | Type: mlp | Seed: 2
+MLP mode: loading precomputed mel from data/raw/guitar-techs/mel_annotations.csv
+Epoch 1/20 | train_loss=1.4062 train_acc=0.5079 | val_acc=0.4671 val_macro_f1=0.3223
+Epoch 2/20 | train_loss=0.9422 train_acc=0.6713 | val_acc=0.4195 val_macro_f1=0.2822
+Epoch 3/20 | train_loss=0.7375 train_acc=0.7252 | val_acc=0.4269 val_macro_f1=0.3313
+Epoch 4/20 | train_loss=0.6078 train_acc=0.7717 | val_acc=0.4900 val_macro_f1=0.3399
+Epoch 5/20 | train_loss=0.5224 train_acc=0.8019 | val_acc=0.4780 val_macro_f1=0.3657
+Epoch 6/20 | train_loss=0.4586 train_acc=0.8231 | val_acc=0.4162 val_macro_f1=0.3464
+Epoch 7/20 | train_loss=0.4226 train_acc=0.8394 | val_acc=0.4177 val_macro_f1=0.4010
+Epoch 8/20 | train_loss=0.3673 train_acc=0.8594 | val_acc=0.4380 val_macro_f1=0.4010
+Epoch 9/20 | train_loss=0.3621 train_acc=0.8579 | val_acc=0.4303 val_macro_f1=0.3656
+Epoch 10/20 | train_loss=0.3412 train_acc=0.8597 | val_acc=0.4060 val_macro_f1=0.3900
+Epoch 11/20 | train_loss=0.3238 train_acc=0.8703 | val_acc=0.4062 val_macro_f1=0.3812
+Epoch 12/20 | train_loss=0.3099 train_acc=0.8782 | val_acc=0.4308 val_macro_f1=0.3716
+Epoch 13/20 | train_loss=0.3162 train_acc=0.8745 | val_acc=0.4536 val_macro_f1=0.3987
+Epoch 14/20 | train_loss=0.2943 train_acc=0.8843 | val_acc=0.4375 val_macro_f1=0.3711
+Epoch 15/20 | train_loss=0.2981 train_acc=0.8843 | val_acc=0.4410 val_macro_f1=0.4083
+Epoch 16/20 | train_loss=0.2956 train_acc=0.8854 | val_acc=0.4351 val_macro_f1=0.3994
+Epoch 17/20 | train_loss=0.2715 train_acc=0.8967 | val_acc=0.4380 val_macro_f1=0.4011
+Epoch 18/20 | train_loss=0.2625 train_acc=0.8960 | val_acc=0.4425 val_macro_f1=0.3956
+Epoch 19/20 | train_loss=0.2823 train_acc=0.8867 | val_acc=0.4367 val_macro_f1=0.3824
+Epoch 20/20 | train_loss=0.2766 train_acc=0.8935 | val_acc=0.4478 val_macro_f1=0.4061
+Best val accuracy: 0.4900

@@ -1,4 +1,5 @@
 # tests/test_dataset.py
+from pathlib import Path
 import torch
 from data.dataset import GuitarTECHSDataset, TECHNIQUE_CLASSES, LABEL2IDX
 
@@ -48,3 +49,26 @@ def test_train_val_split_sizes(annotations_csv):
     assert total == len(TECHNIQUE_CLASSES)
     assert len(train_ds) >= 1
     assert len(val_ds) >= 1
+
+
+def test_train_val_split_by_musician(tmp_path, tmp_audio_dir):
+    import pandas as pd
+    rows = []
+    for i, (technique, path) in enumerate(tmp_audio_dir.items()):
+        for p in ("P1", "P2"):
+            d = tmp_path / f"{p}_techniques" / "audio"
+            d.mkdir(parents=True, exist_ok=True)
+            dst = d / f"di_{technique}.wav"
+            dst.write_bytes(Path(path).read_bytes())
+            rows.append({"audio_path": str(dst), "start_sec": 0.0, "end_sec": 10.0,
+                         "technique": technique, "channel": "di"})
+    csv_path = tmp_path / "ann_musician.csv"
+    pd.DataFrame(rows).to_csv(csv_path, index=False)
+    def marker(w):
+        return w
+    train_ds, val_ds = GuitarTECHSDataset.train_val_split(
+        str(csv_path), split_by_musician=True, transform=marker)
+    assert all("P1_techniques" in p for p in train_ds.df["audio_path"])
+    assert all("P2_techniques" in p for p in val_ds.df["audio_path"])
+    assert len(train_ds) == len(val_ds) == len(TECHNIQUE_CLASSES)
+    assert train_ds.transform is marker and val_ds.transform is None
