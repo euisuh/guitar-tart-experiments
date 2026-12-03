@@ -107,7 +107,8 @@ def main():
     else:
         _, val_ds = GuitarTECHSDataset.train_val_split(args.annotations_csv,
                                                         sample_rate=args.sample_rate,
-                                                        segment_length=args.segment_length)
+                                                        segment_length=args.segment_length,
+                                                        split_by_musician=True)
 
     val_loader = DataLoader(val_ds, batch_size=args.batch_size, collate_fn=collate_fn)
     metrics = run_eval(model, val_loader, device)

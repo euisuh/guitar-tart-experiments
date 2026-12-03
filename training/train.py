@@ -4,7 +4,9 @@ Usage:
   /opt/homebrew/Caskroom/miniconda/base/bin/python training/train.py --help
   /opt/homebrew/Caskroom/miniconda/base/bin/python training/train.py --model-type mlp --epochs 1
 """
+import json
 import os
+import random
 import sys
 import subprocess
 from pathlib import Path
@@ -13,6 +15,7 @@ from pathlib import Path
 _repo_root = str(Path(__file__).resolve().parent.parent)
 if _repo_root not in sys.path:
     sys.path.insert(0, _repo_root)
+import numpy as np
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
@@ -34,6 +37,12 @@ def get_git_hash() -> str:
                                        stderr=subprocess.DEVNULL).decode().strip()
     except Exception:
         return "unknown"
+
+
+def set_seed(seed: int) -> None:
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)  # also seeds CUDA/MPS generators
 
 
 def build_model(cfg: ExperimentConfig) -> nn.Module:
@@ -77,7 +86,8 @@ def train_epoch(model, loader, optimizer, criterion, device, scaler=None):
 def main():
     cfg = parse_config()
     device = cfg.device
-    print(f"Device: {device} | Model: {cfg.model_name} | Type: {cfg.model_type}")
+    print(f"Device: {device} | Model: {cfg.model_name} | Type: {cfg.model_type} | Seed: {cfg.seed}")
+    set_seed(cfg.seed)
 
     run = wandb.init(
         project=cfg.wandb_project,
@@ -97,11 +107,12 @@ def main():
         train_ds, val_ds = GuitarTECHSDataset.train_val_split(
             cfg.annotations_csv, train_ratio=cfg.train_split,
             sample_rate=cfg.sample_rate, segment_length=cfg.segment_length,
-            transform=train_transform,
+            transform=train_transform, split_by_musician=True,
         )
 
     train_loader = DataLoader(train_ds, batch_size=cfg.batch_size, shuffle=True,
-                              num_workers=cfg.num_workers, collate_fn=collate_fn, drop_last=True)
+                              num_workers=cfg.num_workers, collate_fn=collate_fn, drop_last=True,
+                              generator=torch.Generator().manual_seed(cfg.seed))
     val_loader = DataLoader(val_ds, batch_size=cfg.batch_size, shuffle=False,
                             num_workers=cfg.num_workers, collate_fn=collate_fn)
 
@@ -114,6 +125,7 @@ def main():
 
     Path(cfg.checkpoint_dir).mkdir(parents=True, exist_ok=True)
     best_val_acc = 0.0
+    history = []
 
     for epoch in range(cfg.epochs):
         if hasattr(model, "unfreeze_top_layers") and epoch == cfg.freeze_epochs:
@@ -130,6 +142,9 @@ def main():
         print(f"Epoch {epoch+1}/{cfg.epochs} | train_loss={train_loss:.4f} train_acc={train_acc:.4f} | "
               f"val_acc={val_metrics['accuracy']:.4f} val_macro_f1={val_metrics['macro_f1']:.4f}")
 
+        history.append({"epoch": epoch + 1, "train_loss": train_loss, "train_acc": train_acc,
+                        "val_acc": val_metrics["accuracy"], "val_macro_f1": val_metrics["macro_f1"],
+                        "val_per_class_f1": val_metrics["per_class_f1"]})
         wandb.log({
             "epoch": epoch + 1,
             "train/loss": train_loss, "train/accuracy": train_acc,
@@ -145,6 +160,13 @@ def main():
     torch.save({"epoch": cfg.epochs, "model_state": model.state_dict(), "config": cfg.to_dict()},
                f"{cfg.checkpoint_dir}/final.pt")
     print(f"Best val accuracy: {best_val_acc:.4f}")
+    # Val = held-out musician (P2). "final" is the last epoch; "best" is selected on
+    # val itself and so is optimistic.
+    best = max(history, key=lambda h: h["val_acc"])
+    with open(f"{cfg.checkpoint_dir}/metrics.json", "w") as f:
+        json.dump({"config": cfg.to_dict(), "git_hash": get_git_hash(), "device": device,
+                   "n_train": len(train_ds), "n_val": len(val_ds),
+                   "final": history[-1], "best": best, "history": history}, f, indent=2)
     wandb.finish()
 
 

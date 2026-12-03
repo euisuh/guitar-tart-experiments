@@ -27,6 +27,7 @@ class ExperimentConfig:
     lr: float = 1e-4
     epochs: int = 20
     precision: str = "fp32"
+    seed: int = 0
 
     # Logging
     wandb_project: str = "guitar-tart"
@@ -72,6 +73,8 @@ def parse_config() -> ExperimentConfig:
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--epochs", type=int, default=20)
     parser.add_argument("--precision", default="fp32", choices=["fp32", "fp16"])
+    parser.add_argument("--seed", type=int, default=ExperimentConfig.seed,
+                        help="Seeds python/numpy/torch and DataLoader shuffling")
     parser.add_argument("--wandb-project", default="guitar-tart")
     parser.add_argument("--wandb-entity", default="")
     parser.add_argument("--run-name", default="")
@@ -94,6 +97,7 @@ def parse_config() -> ExperimentConfig:
         lr=args.lr,
         epochs=args.epochs,
         precision=args.precision,
+        seed=args.seed,
         wandb_project=args.wandb_project,
         wandb_entity=args.wandb_entity,
         run_name=args.run_name,
