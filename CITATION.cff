@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "guitar-tart-experiments"
+type: software
+authors:
+  - family-names: "Jeong"
+    given-names: "Euisuh"
+repository-code: "https://github.com/euisuh/guitar-tart-experiments"
+license: MIT
