@@ -1,9 +1,11 @@
+import warnings
 import torch
 from torch.utils.data import Dataset
 import soundfile as sf
 import librosa
 import pandas as pd
 import numpy as np
+from pathlib import Path
 from typing import Optional, Tuple, Dict, List, Callable
 
 TECHNIQUE_CLASSES = ["bend", "harmonic", "palm_mute", "pinch_harmonic", "vibrato", "clean"]
@@ -102,10 +104,36 @@ class GuitarTECHSDataset(Dataset):
         annotations_csv: str,
         train_ratio: float = 0.8,
         seed: int = 42,
+        split_by_musician: bool = False,
+        val_transform: Optional[Callable] = None,
         **kwargs,
     ) -> Tuple["GuitarTECHSDataset", "GuitarTECHSDataset"]:
+        """
+        split_by_musician=True: P1 recordings -> train, P2 -> val (same split as
+            MelDataset). The random split below is leaky: 10 s windows with a 1 s
+            hop overlap, so near-identical audio lands in both train and val.
+        `transform` (in kwargs) applies to train only; val uses `val_transform`.
+        """
         df = pd.read_csv(annotations_csv)
         df = df[df["technique"].isin(TECHNIQUE_CLASSES)].reset_index(drop=True)
+        kwargs = dict(kwargs)
+        train_transform = kwargs.pop("transform", None)
+
+        if split_by_musician:
+            musician = df["audio_path"].apply(_musician_from_path)
+            n_unknown = int((musician == "unknown").sum())
+            if n_unknown:
+                warnings.warn(f"{n_unknown} rows have no P1_/P2_ folder in audio_path; "
+                              "they are left out of both splits")
+            train_indices = df.index[musician == "P1"].tolist()
+            val_indices = df.index[musician == "P2"].tolist()
+            if not train_indices or not val_indices:
+                raise ValueError(f"musician split needs P1 and P2 rows; got "
+                                 f"{len(train_indices)} P1 / {len(val_indices)} P2")
+            return (
+                cls(annotations_csv, row_indices=train_indices, transform=train_transform, **kwargs),
+                cls(annotations_csv, row_indices=val_indices, transform=val_transform, **kwargs),
+            )
 
         rng = np.random.RandomState(seed)
         all_indices = df.index.tolist()
@@ -130,6 +158,21 @@ class GuitarTECHSDataset(Dataset):
         if len(val_indices) == 0 and len(train_indices) >= 2:
             val_indices.append(train_indices.pop())
 
-        train_ds = cls(annotations_csv, row_indices=train_indices, **kwargs)
-        val_ds = cls(annotations_csv, row_indices=val_indices, **kwargs)
+        train_ds = cls(annotations_csv, row_indices=train_indices, transform=train_transform, **kwargs)
+        val_ds = cls(annotations_csv, row_indices=val_indices, transform=val_transform, **kwargs)
         return train_ds, val_ds
+
+
+def _musician_from_path(audio_path: str) -> str:
+    """P1/P2 from the extracted folder name, e.g. .../P1_techniques/audio/...
+
+    Scans from the file upwards and needs the "P1_"/"P2_" prefix, so a parent
+    directory that merely starts with "P1"/"P2" (e.g. /data/P2P/...) can't
+    decide the split.
+    """
+    for part in reversed(Path(audio_path).parts[:-1]):
+        if part.startswith("P1_"):
+            return "P1"
+        if part.startswith("P2_"):
+            return "P2"
+    return "unknown"

@@ -1,0 +1,18 @@
+Wrote 9030 segments to data/raw/guitar-techs/annotations.csv
+  bend: 826
+  clean: 2172
+  harmonic: 398
+  palm_mute: 2140
+  pinch_harmonic: 1596
+  vibrato: 1898
+
+Writing data/raw/guitar-techs/mel_annotations.csv...
+Wrote 9030 segments (0 skipped at file boundary)
+  bend: 826
+  clean: 2172
+  harmonic: 398
+  palm_mute: 2140
+  pinch_harmonic: 1596
+  vibrato: 1898
+  P1: 4436 segments
+  P2: 4594 segments
