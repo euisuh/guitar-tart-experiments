@@ -1,7 +1,7 @@
 Validation = held-out musician P2 (trained on P1). Mean ± sample std over seeds.
 `final` = last epoch; `best` = epoch with highest val accuracy (selected on val, optimistic).
 
-| Model | Epochs | Seeds | n_train / n_val | Final acc | Final macro F1 | Best acc | Best macro F1 |
+| Model | Epochs | Seeds | n_train / n_val | Final acc | Final macro F1 | Best acc | Macro F1 at best-acc epoch |
 |---|---|---|---|---|---|---|---|
 | MLP (mel, global avg pool) | 20 | 0,1,2 | 4436 / 4594 | 0.449 ± 0.016 | 0.415 ± 0.017 | 0.516 ± 0.026 | 0.369 ± 0.026 |
 

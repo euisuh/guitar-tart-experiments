@@ -72,3 +72,10 @@ def test_train_val_split_by_musician(tmp_path, tmp_audio_dir):
     assert all("P2_techniques" in p for p in val_ds.df["audio_path"])
     assert len(train_ds) == len(val_ds) == len(TECHNIQUE_CLASSES)
     assert train_ds.transform is marker and val_ds.transform is None
+
+
+def test_split_by_musician_requires_both_musicians(annotations_csv):
+    # conftest audio lives under tmp/audio/, no P1_/P2_ folder -> both splits empty
+    import pytest
+    with pytest.raises(ValueError):
+        GuitarTECHSDataset.train_val_split(annotations_csv, split_by_musician=True)

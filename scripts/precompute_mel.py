@@ -57,11 +57,12 @@ def main():
     segment_frames = int(SEGMENT_LENGTH * fps)
 
     def _musician_prefix(wav_path: str) -> str:
-        """Extract P1/P2 musician ID from the path hierarchy."""
-        for part in Path(wav_path).parts:
-            if part.startswith("P1"):
+        """Extract P1/P2 musician ID from the path hierarchy (same rule as
+        data.dataset._musician_from_path: nearest "P1_"/"P2_" folder)."""
+        for part in reversed(Path(wav_path).parts[:-1]):
+            if part.startswith("P1_"):
                 return "P1"
-            if part.startswith("P2"):
+            if part.startswith("P2_"):
                 return "P2"
         return "PX"
 

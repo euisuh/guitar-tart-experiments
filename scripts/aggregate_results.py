@@ -39,7 +39,7 @@ def main(run_dir: str) -> None:
 
     print("Validation = held-out musician P2 (trained on P1). Mean ± sample std over seeds.")
     print("`final` = last epoch; `best` = epoch with highest val accuracy (selected on val, optimistic).\n")
-    print("| Model | Epochs | Seeds | n_train / n_val | Final acc | Final macro F1 | Best acc | Best macro F1 |")
+    print("| Model | Epochs | Seeds | n_train / n_val | Final acc | Final macro F1 | Best acc | Macro F1 at best-acc epoch |")
     print("|---|---|---|---|---|---|---|---|")
     for (name, epochs, _), rs in groups.items():
         seeds = ",".join(str(r["config"]["seed"]) for r in rs)
